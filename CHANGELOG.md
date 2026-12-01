@@ -6,8 +6,13 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-01
+
+### Fixed
+- Newer Hermes (main after v0.23.5, upstream commit `9c5fe135c6`) moved its interrupt state from `tools/interrupt.py` into `tools/context.py`. The old name only works once Hermes installs its compatibility import layer, so the seam check and the test suite failed against main (#22). The plugin now reads `tools.context` first and falls back to `tools.interrupt`, so `/stop` keeps reaching a waiting approval card on old and new Hermes. `requires_hermes` stays `>=0.22.2`.
+
 ### Changed
-- The catalog entry now moves with every release. `docs/catalog/approval-tldr.yaml` names v1.0.3, and the test suite and the Release workflow refuse a release whose catalog entry names another version.
+- The catalog entry now moves with every release. `docs/catalog/approval-tldr.yaml` names the release version (v1.0.4 now), and the test suite and the Release workflow refuse a release whose catalog entry names another version.
 - Every release now gets its catalog evidence automatically. After publishing, the Release workflow validates the tagged commit with the official validator, doctor, the test suite and the seam check, and attaches that output plus the catalog entry pinned to that commit (`scripts/catalog_pin.py`) to the GitHub release. Nothing is pinned by hand. The same job can be run by hand for an existing tag.
 - v1.0.3 (`69cd0a8baaa10b1b7034205a4b19fac331d5a173`) is the current catalog candidate in the submission and compliance docs.
 
@@ -91,6 +96,8 @@ Fixes from the security review, all before the first release:
 - Documentation corrected to the real Telegram card order (summary inside "Why it was flagged") and to state the fallback caveats honestly (second prompt after a timeout, "denied" reported on no answer, oldest-first answering on Telegram).
 - Divider defusing: runs of box-drawing/dash characters in the model's text are collapsed so the summary cannot impersonate the `── command ──` line above the real command on Desktop.
 
+[1.0.4]: https://github.com/thebergerking91/hermes-approval-tldr/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/thebergerking91/hermes-approval-tldr/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/thebergerking91/hermes-approval-tldr/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/thebergerking91/hermes-approval-tldr/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/thebergerking91/hermes-approval-tldr/compare/v0.1.1...v1.0.0

@@ -8,9 +8,11 @@ import time
 import pytest
 
 from hermes_cli.approval_transport import ApprovalDecision, ApprovalRequest, invoke_approval_transport
-from tools import approval, interrupt
+from tools import approval
 
-from support import FakeLlm
+from support import FakeLlm, hermes_interrupt_module
+
+interrupt = hermes_interrupt_module()
 
 SUMMARY = "Deletes the temp folder and everything in it. Cannot be undone. Risk: HIGH — permanent loss."
 

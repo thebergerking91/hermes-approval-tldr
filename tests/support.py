@@ -93,3 +93,13 @@ class FakeCtx:
         self.aux_tasks.append((key, kwargs))
 
 
+def hermes_interrupt_module():
+    """Hermes' interrupt-state module: tools.context on main after v0.23.5, tools.interrupt before.
+
+    Mirrors redispatch._hermes_interrupt_module so tests drive the same module the host's tools read.
+    """
+    import importlib
+    try:
+        return importlib.import_module("tools.context")
+    except ImportError:
+        return importlib.import_module("tools.interrupt")

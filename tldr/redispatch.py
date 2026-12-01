@@ -92,21 +92,35 @@ def _hermes_withdraw(session_key: str, request_id: str, cause: str = "approval-t
     return bool(withdraw_gateway_approval(session_key, request_id, cause))
 
 
-def hermes_is_interrupted() -> bool:
-    """tools.interrupt.is_interrupted(): True once /stop reached this (bound) worker's agent thread."""
+def _hermes_interrupt_module() -> Any:
+    """The module holding Hermes' per-thread interrupt state (``is_interrupted``, ``acting_for_tid``).
+
+    Hermes main after v0.23.5 (upstream ``9c5fe135c6``) folded ``tools/interrupt.py`` into
+    ``tools/context.py``; the old name still resolves (to the same module) only once Hermes has
+    installed its compat import finder, which a bare import path does not do. Prefer the new home,
+    and fall back to the old name on v0.23.5 and earlier.
+    """
     try:
-        from tools.interrupt import is_interrupted
-        return bool(is_interrupted())
+        from tools import context
+        return context
+    except ImportError:
+        from tools import interrupt
+        return interrupt
+
+
+def hermes_is_interrupted() -> bool:
+    """tools.context.is_interrupted(): True once /stop reached this (bound) worker's agent thread."""
+    try:
+        return bool(_hermes_interrupt_module().is_interrupted())
     except Exception as exc:
         logger.debug("approval-tldr: interrupt state unreadable (%s)", exc)
         return False
 
 
 def hermes_acting_for_tid() -> Optional[int]:
-    """tools.interrupt.acting_for_tid: the tool-thread this context acts for, if any."""
+    """tools.context.acting_for_tid: the tool-thread this context acts for, if any."""
     try:
-        from tools.interrupt import acting_for_tid
-        value = acting_for_tid.get()
+        value = _hermes_interrupt_module().acting_for_tid.get()
         return int(value) if value is not None else None
     except Exception:
         return None
@@ -134,10 +148,9 @@ def hermes_cli_callback() -> Optional[Callable[..., Any]]:
 
 
 def hermes_bind_interrupt_target(agent_tid: int) -> Optional[contextvars.Token]:
-    """Point tools.interrupt.acting_for_tid at the agent thread so /stop reaches this worker."""
+    """Point tools.context.acting_for_tid at the agent thread so /stop reaches this worker."""
     try:
-        from tools.interrupt import acting_for_tid
-        return acting_for_tid.set(agent_tid)
+        return _hermes_interrupt_module().acting_for_tid.set(agent_tid)
     except (ImportError, AttributeError) as exc:
         logger.warning("approval-tldr: /stop propagation unavailable (%s)", exc)
         return None
@@ -147,8 +160,7 @@ def hermes_release_interrupt_target(token: Optional[contextvars.Token]) -> None:
     if token is None:
         return
     try:
-        from tools.interrupt import acting_for_tid
-        acting_for_tid.reset(token)
+        _hermes_interrupt_module().acting_for_tid.reset(token)
     except Exception:  # worker thread is ending anyway
         pass
 
