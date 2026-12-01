@@ -135,7 +135,9 @@ def test_upstream_rename_gives_clear_error(redispatch_mod, monkeypatch, caplog):
 def test_pinned_upstream_signatures():
     """If Hermes renames/reshapes these, fail here (and fall back at runtime) instead of obscurely."""
     import inspect
-    from tools import approval, approval_context, approval_gateway_wait, approval_prompt, interrupt, terminal_tool
+    from tools import approval, approval_context, approval_gateway_wait, approval_prompt, terminal_tool
+    from support import hermes_interrupt_module
+    interrupt = hermes_interrupt_module()
 
     assert list(inspect.signature(approval._gateway_notify_cb).parameters) == ["session_key"]
     wait_params = list(inspect.signature(approval_gateway_wait._await_gateway_decision).parameters)
@@ -209,8 +211,8 @@ def test_withdraw_adapter_upstream_rename_is_clear(redispatch_mod, monkeypatch):
 
 
 def test_is_interrupted_adapter_follows_acting_for_tid(redispatch_mod):
-    import threading
-    from tools import interrupt
+    from support import hermes_interrupt_module
+    interrupt = hermes_interrupt_module()
     assert redispatch_mod.hermes_is_interrupted() is False
     other = 987654321
     token = redispatch_mod.hermes_bind_interrupt_target(other)

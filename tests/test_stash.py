@@ -147,7 +147,8 @@ def test_on_post_marks_finished_and_withdraws(registered, monkeypatch):
 
 
 def test_on_pre_prefers_acting_for_tid(registered):
-    from tools import interrupt
+    from support import hermes_interrupt_module
+    interrupt = hermes_interrupt_module()
     token = interrupt.acting_for_tid.set(424242)
     try:
         registered.on_pre(session_key="s", surface="transport:tldr", request_id="rid-a")

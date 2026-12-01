@@ -52,7 +52,7 @@ Seam 1 is a public plugin API; subsequent host seams are undocumented/internal a
 4. **`tools.approval.withdraw_gateway_approval`** (internal) — removes a waiting gateway approval from the host queue. Used on the deadline path and in `on_post` so the plugin's own card does not linger after Hermes has a decision (see "Deadline discipline").
 5. **`tools.approval_prompt.prompt_dangerous_approval(command, description, allow_permanent=, allow_session=, smart_denied=, approval_callback=)`** (internal) — `tools/approval_prompt.py:20`. Sits below the transport branch, so there is no recursion.
 6. **`tools.terminal_tool._get_approval_callback()`** (internal) — `tools/terminal_tool.py:86`. The prompt_toolkit callback is thread-local, so the hook reads it on the agent thread and passes it explicitly to seam 5.
-7. **`tools.interrupt.acting_for_tid` + `is_interrupted`** (internal) — `tools/interrupt.py:32-34`, `:57-58`. Used to propagate `/stop` from the agent thread to the worker (see below).
+7. **`tools.context.acting_for_tid` + `is_interrupted`** (internal) — `tools/context.py` on Hermes main after v0.23.5 (upstream `9c5fe135c6` folded `tools/interrupt.py` into it); `tools/interrupt.py:32-34`, `:57-58` on v0.23.5 and earlier. The adapter imports `tools.context` first and falls back to `tools.interrupt`. Used to propagate `/stop` from the agent thread to the worker (see below).
 8. **`gateway.session_context.get_session_env`** (internal) — reads `HERMES_SESSION_PLATFORM` / `HERMES_SESSION_SOURCE`. Called inside the hook, never on the worker.
 9. **`tools.approval_context._get_approval_timeout`** (internal) — the host approval timeout, used for the stash TTL and for the deadline math.
 
@@ -74,7 +74,7 @@ Do not assume the plugin's queue entry is the only one. With parallel tool calls
 Supporting facts the design depends on:
 
 - Surface detection must happen in the hook, not on the worker; on the worker both env markers are empty. Desktop sets `HERMES_SESSION_PLATFORM=""` and `HERMES_SESSION_SOURCE="desktop"|"tui"` (`tui_gateway/server.py:1373-1378`, `:1563-1567`). Telegram sets `HERMES_SESSION_PLATFORM="telegram"` (`gateway/run.py:4213`). Read both with `gateway.session_context.get_session_env(...)`. Desktop takes the gateway branch because `HERMES_GATEWAY_SESSION=1` (`tui_gateway/server.py:1391`; `tools/approval.py:815`).
-- `/stop` propagation: `is_interrupted()` checks the current thread id (`tools/interrupt.py:57-58`). The hook captures `threading.get_ident()`; `present` sets the `tools.interrupt.acting_for_tid` contextvar to it before waiting (`interrupt.py:32-34`). Without this a stale card can swallow the next approval tap on Telegram.
+- `/stop` propagation: `is_interrupted()` checks the current thread id (`tools/interrupt.py:57-58`). The hook captures `threading.get_ident()`; `present` sets the `acting_for_tid` contextvar (`tools.context`, or `tools.interrupt` on v0.23.5 and earlier) to it before waiting (`interrupt.py:32-34`). Without this a stale card can swallow the next approval tap on Telegram.
 - Desktop withdraws the card when no client can answer — `tui_gateway/server.py:838-842` — which arrives as `choice=None`.
 
 ## Behavior rules that follow from the seams

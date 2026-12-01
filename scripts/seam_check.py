@@ -22,10 +22,11 @@ import json
 import sys
 from typing import Any
 
-# (module, attribute, expected signature(s) or None for non-callables)
+# (module, attribute, expected signature(s) or None for non-callables). A tuple of modules lists the
+# names the adapter tries, newest first; the first that imports is checked.
 # Signatures are inspect.signature() strings taken from Hermes v0.22.2 (2026.9.24). A tuple lists
 # every shape the adapter handles, oldest first, when stable and main differ.
-SEAMS: list[tuple[str, str, str | tuple[str, ...] | None]] = [
+SEAMS: list[tuple[str | tuple[str, ...], str, str | tuple[str, ...] | None]] = [
     ("tools.approval", "_gateway_notify_cb", "(session_key: str)"),
     ("tools.approval", "withdraw_gateway_approval", "(session_key: str, request_id: str, cause: str) -> bool"),
     ("tools.approval", "resolve_gateway_approval", None),  # used only by tests; presence check
@@ -39,8 +40,10 @@ SEAMS: list[tuple[str, str, str | tuple[str, ...] | None]] = [
      "approval_callback=None, *, allow_session: bool = True, smart_denied: bool = False, "
      "title: str | None = None) -> str"),
     ("tools.terminal_tool", "_get_approval_callback", "()"),
-    ("tools.interrupt", "is_interrupted", "() -> bool"),
-    ("tools.interrupt", "acting_for_tid", None),  # contextvars.ContextVar
+    # main after v0.23.5 (upstream 9c5fe135c6) folded tools/interrupt.py into tools/context.py.
+    # tools/context.py postpones annotations, so the same signature prints with a quoted return type.
+    (("tools.context", "tools.interrupt"), "is_interrupted", ("() -> bool", "() -> 'bool'")),
+    (("tools.context", "tools.interrupt"), "acting_for_tid", None),  # contextvars.ContextVar
     ("gateway.session_context", "get_session_env", None),  # (name, default=...) — checked loosely below
     ("tools.approval_context", "_get_approval_timeout", None),
     ("agent.plugin_llm", "PluginLlmTrustError", None),
@@ -66,12 +69,18 @@ def _sig(obj: Any) -> str | None:
 def check() -> dict:
     results: list[dict] = []
     ok = True
-    for module, attr, expected in SEAMS:
+    for modules, attr, expected in SEAMS:
+        candidates = (modules,) if isinstance(modules, str) else modules
+        mod, errors = None, []
+        for module in candidates:
+            try:
+                mod = importlib.import_module(module)
+                break
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"{module}: {type(exc).__name__}: {exc}")
         row: dict[str, Any] = {"seam": f"{module}.{attr}", "status": "ok"}
-        try:
-            mod = importlib.import_module(module)
-        except Exception as exc:  # noqa: BLE001
-            row.update(status="MISSING_MODULE", detail=f"{type(exc).__name__}: {exc}")
+        if mod is None:
+            row.update(seam=f"{'|'.join(candidates)}.{attr}", status="MISSING_MODULE", detail="; ".join(errors))
             ok = False
             results.append(row)
             continue
