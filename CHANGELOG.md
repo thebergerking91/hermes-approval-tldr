@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-03
+
 ### Fixed
 - Hermes v0.23.6 (stable) and main (upstream commit `074383f218`) moved the internal approval wait loop from `tools/approval_gateway_wait.py` to `approval/gateway_wait.py` and kept no alias for the old name. The plugin could no longer show its card on Telegram or Desktop: with `transport_fallback: builtin` Hermes showed its normal prompt, and without it the command was denied. The seam check and 10 tests failed on both canary lanes (#24, #25). The plugin now reads `approval.gateway_wait` first and falls back to the old name, so it works on old and new Hermes. The CLI path was not affected. `requires_hermes` stays `>=0.22.2`.
 

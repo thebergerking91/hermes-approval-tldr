@@ -12,7 +12,7 @@ tier: community
 category: tools
 requires_hermes: ">=0.22.2"
 docs_url: https://github.com/thebergerking91/hermes-approval-tldr#readme
-version: "1.0.4"
+version: "1.0.5"
 image: https://raw.githubusercontent.com/thebergerking91/hermes-approval-tldr/<FINAL_COMMIT_SHA>/docs/artwork/01-infographic-approval-tldr.png
 screenshots:
   - https://raw.githubusercontent.com/thebergerking91/hermes-approval-tldr/<FINAL_COMMIT_SHA>/docs/screenshots/native-desktop-approval.png

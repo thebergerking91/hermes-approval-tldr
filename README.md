@@ -2,7 +2,7 @@
 
 ![approval-tldr infographic](docs/artwork/01-infographic-approval-tldr.png)
 
-Version **1.0.4** keeps the tested v0.1.1 native approval behavior, fixes summaries that timed out, documents the summary-model permission newer Hermes needs, shows one card for identical commands raised at the same time on newer Hermes, and keeps `/stop` working after newer Hermes moved its interrupt code (see CHANGELOG). Catalog listing is subject to maintainer review; this repository is not an endorsement by Nous Research.
+Version **1.0.5** keeps the tested v0.1.1 native approval behavior, fixes summaries that timed out, documents the summary-model permission newer Hermes needs, shows one card for identical commands raised at the same time on newer Hermes, and keeps `/stop` working after newer Hermes moved its interrupt code, and keeps the Telegram and Desktop cards working after Hermes v0.23.6 moved its approval wait code (see CHANGELOG). Catalog listing is subject to maintainer review; this repository is not an endorsement by Nous Research.
 
 Plain-English summaries on Hermes Agent approval prompts. A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research.
 
