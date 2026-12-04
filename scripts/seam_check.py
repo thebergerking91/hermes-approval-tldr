@@ -30,7 +30,9 @@ SEAMS: list[tuple[str | tuple[str, ...], str, str | tuple[str, ...] | None]] = [
     ("tools.approval", "_gateway_notify_cb", "(session_key: str)"),
     ("tools.approval", "withdraw_gateway_approval", "(session_key: str, request_id: str, cause: str) -> bool"),
     ("tools.approval", "resolve_gateway_approval", None),  # used only by tests; presence check
-    ("tools.approval_gateway_wait", "_await_gateway_decision",
+    # Hermes v0.23.6 (upstream 074383f218) moved tools/approval_gateway_wait.py to approval/gateway_wait.py
+    # with no alias for the old name; the signature is unchanged.
+    (("approval.gateway_wait", "tools.approval_gateway_wait"), "_await_gateway_decision",
      ("(session_key: str, notify_cb, approval_data: dict, *, surface: str = 'gateway') -> dict",
       # main after v0.23.1 (upstream b73018f424): optional coalescing key, passed when present.
       "(session_key: str, notify_cb, approval_data: dict, *, surface: str = 'gateway', "
