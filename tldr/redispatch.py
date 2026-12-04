@@ -42,20 +42,42 @@ def _hermes_notify_cb(session_key: str) -> Optional[Callable[[dict], None]]:
 
 def _hermes_await_gateway_decision(session_key: str, notify_cb: Callable[[dict], None],
                                    data: dict, identity: Optional[str] = None) -> dict:
-    """tools.approval_gateway_wait._await_gateway_decision(...): queue + notify + block.
+    """approval.gateway_wait._await_gateway_decision(...): queue + notify + block.
+
+    Hermes v0.23.6 (upstream ``074383f218``) moved ``tools/approval_gateway_wait.py`` to
+    ``approval/gateway_wait.py`` and kept no alias for the old name, so the new home is tried first
+    and the old one is the fallback for v0.23.5 and earlier. The signature is unchanged.
 
     ``identity`` is the host's coalescing key (Hermes main after v0.23.1, upstream ``b73018f424``):
     pending approvals with the same identity share one answer. It is passed only when the installed
     Hermes accepts it, so older hosts keep working unchanged.
     """
-    try:
-        from tools.approval_gateway_wait import _await_gateway_decision
-    except (ImportError, AttributeError) as exc:
-        raise _upstream_broken("tools.approval_gateway_wait._await_gateway_decision", exc) from exc
+    _await_gateway_decision = _hermes_gateway_wait_module_attr("_await_gateway_decision")
     kwargs: dict[str, Any] = {"surface": "gateway"}
     if identity is not None and _accepts_keyword(_await_gateway_decision, "identity"):
         kwargs["identity"] = identity
     return _await_gateway_decision(session_key, notify_cb, data, **kwargs)
+
+
+def _hermes_gateway_wait_module() -> Any:
+    """The module holding Hermes' gateway approval wait loop.
+
+    ``approval.gateway_wait`` on Hermes v0.23.6 and later (upstream ``074383f218``), and
+    ``tools.approval_gateway_wait`` on v0.23.5 and earlier. Raises ImportError when neither exists.
+    """
+    try:
+        from approval import gateway_wait
+        return gateway_wait
+    except ImportError:
+        from tools import approval_gateway_wait
+        return approval_gateway_wait
+
+
+def _hermes_gateway_wait_module_attr(name: str) -> Any:
+    try:
+        return getattr(_hermes_gateway_wait_module(), name)
+    except (ImportError, AttributeError) as exc:
+        raise _upstream_broken(f"approval.gateway_wait.{name}", exc) from exc
 
 
 def _accepts_keyword(func: Callable[..., Any], name: str) -> bool:

@@ -135,9 +135,10 @@ def test_upstream_rename_gives_clear_error(redispatch_mod, monkeypatch, caplog):
 def test_pinned_upstream_signatures():
     """If Hermes renames/reshapes these, fail here (and fall back at runtime) instead of obscurely."""
     import inspect
-    from tools import approval, approval_context, approval_gateway_wait, approval_prompt, terminal_tool
-    from support import hermes_interrupt_module
+    from tools import approval, approval_context, approval_prompt, terminal_tool
+    from support import hermes_gateway_wait_module, hermes_interrupt_module
     interrupt = hermes_interrupt_module()
+    approval_gateway_wait = hermes_gateway_wait_module()
 
     assert list(inspect.signature(approval._gateway_notify_cb).parameters) == ["session_key"]
     wait_params = list(inspect.signature(approval_gateway_wait._await_gateway_decision).parameters)
@@ -252,7 +253,8 @@ def test_gateway_identity_is_the_requested_command_not_the_card_text(redispatch_
 
 def test_await_adapter_passes_identity_only_when_host_accepts_it(redispatch_mod, monkeypatch):
     """Hermes main after v0.23.1 takes ``identity``; older hosts must not receive the keyword."""
-    from tools import approval_gateway_wait
+    from support import hermes_gateway_wait_module
+    approval_gateway_wait = hermes_gateway_wait_module()
     calls = []
 
     def new_host(session_key, notify_cb, approval_data, *, surface="gateway", identity=None):

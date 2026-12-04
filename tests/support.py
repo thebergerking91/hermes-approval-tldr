@@ -103,3 +103,15 @@ def hermes_interrupt_module():
         return importlib.import_module("tools.context")
     except ImportError:
         return importlib.import_module("tools.interrupt")
+
+
+def hermes_gateway_wait_module():
+    """Hermes' gateway wait module: approval.gateway_wait from v0.23.6, tools.approval_gateway_wait before.
+
+    Mirrors redispatch._hermes_gateway_wait_module so tests patch the same module the adapter reads.
+    """
+    import importlib
+    try:
+        return importlib.import_module("approval.gateway_wait")
+    except ImportError:
+        return importlib.import_module("tools.approval_gateway_wait")
