@@ -180,13 +180,23 @@ def test_e2e_gateway_session_choice_and_scope_clamp(registered, ctx, monkeypatch
     assert invoke_approval_transport(registered.present, request, timeout_seconds=5).choice == "session"
     assert notify.data["allow_permanent"] is False
 
-    # user "answers" always although the request only offered once/deny -> deny
-    request = make_request(allow_session=False, allow_permanent=False)
+    # The user "answers" wider than the request offered (a typed /approve always or /approve
+    # session on a once/deny card). Stock Hermes runs that command once, so the plugin does too.
+    for answer in ("always", "session"):
+        request = make_request(allow_session=False, allow_permanent=False)
+        notify = FakeNotify("sess-e2e", answer)
+        monkeypatch.setattr(approval, "_gateway_notify_cb", lambda sk: notify)
+        fire_pre(registered, request)
+        result = invoke_approval_transport(registered.present, request, timeout_seconds=5)
+        assert (result.choice, result.failure) == ("once", None)
+
+    # No Always tier but a session tier: always settles as session, as in stock Hermes.
+    request = make_request(allow_session=True, allow_permanent=False)
     notify = FakeNotify("sess-e2e", "always")
     monkeypatch.setattr(approval, "_gateway_notify_cb", lambda sk: notify)
     fire_pre(registered, request)
     result = invoke_approval_transport(registered.present, request, timeout_seconds=5)
-    assert (result.choice, result.failure) == ("deny", None)
+    assert (result.choice, result.failure) == ("session", None)
 
 
 def test_e2e_llm_failure_still_prompts_with_placeholder(registered, ctx, monkeypatch):
@@ -274,8 +284,9 @@ def test_e2e_cli_callback_path(registered, ctx, monkeypatch):
     assert seen["thread"] != threading.get_ident()  # ran on the transport worker
 
 
-@pytest.mark.parametrize("answer,expected", [("deny", "deny"), ("always", "deny"), ("timeout", "deny")])
-def test_e2e_cli_non_grants_and_clamp(registered, monkeypatch, answer, expected):
+@pytest.mark.parametrize("answer,expected", [("deny", "deny"), ("always", "once"), ("session", "once"), ("timeout", "deny"),
+                                             ("garbage", "deny")])
+def test_e2e_cli_non_grants_and_narrowing(registered, monkeypatch, answer, expected):
     monkeypatch.setattr(registered._redispatch, "hermes_cli_callback", lambda: (lambda c, d, **k: answer))
     request = make_request("cli", allow_session=False, allow_permanent=False)
     fire_pre(registered, request)

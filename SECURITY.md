@@ -3,8 +3,9 @@
 ## What this plugin can and cannot do
 
 approval-tldr is an *approval transport* for Hermes Agent. It changes the text a person sees on a
-dangerous-command approval prompt and relays that person's answer back to Hermes, clamped to the
-choices Hermes offered. It cannot approve anything on its own: Hermes keeps the hardline blocks,
+dangerous-command approval prompt and relays that person's answer back to Hermes, never wider than the
+choices Hermes offered (a wider approval is narrowed to the widest offered one, as Hermes' own
+prompt does). It cannot approve anything on its own: Hermes keeps the hardline blocks,
 deny rules, request binding and final authorization. Any non-answer (timeout, error, `/stop`) is
 reported to Hermes as **deny**. See `DESIGN.md` §4.6–4.7 for the binding contract and `README.md`
 → *Disclosure* for exactly what leaves your machine (the redacted command text, sent to the AI
