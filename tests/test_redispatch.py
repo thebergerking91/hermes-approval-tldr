@@ -1,4 +1,4 @@
-"""Re-dispatch: gateway/CLI choice mapping, clamping to allowed choices, upstream-drift errors."""
+"""Re-dispatch: gateway/CLI choice mapping, narrowing to allowed choices, upstream-drift errors."""
 
 from __future__ import annotations
 
@@ -49,17 +49,38 @@ def test_gateway_notify_failed_raises_for_builtin_fallback(redispatch_mod, stash
         redispatch_mod.redispatch(make_request(), make_entry(stash_mod), "cmd", "desc")
 
 
-def test_gateway_clamps_to_allowed_choices(redispatch_mod, stash_mod, monkeypatch):
+# (allow_session, allow_permanent, answer) -> what stock Hermes grants for that answer.
+NARROWING_CASES = [
+    # once/deny card (one-shot request): a wider approval still runs it once; nothing else is consent
+    (False, False, "once", "once"), (False, False, "session", "once"), (False, False, "always", "once"),
+    (False, False, "deny", "deny"), (False, False, "root", "deny"), (False, False, "ONCE", "deny"),
+    (False, False, "", "deny"),
+    # no Always tier (Hermes main, approvals.shared_chat_always: false): always settles as session
+    (True, False, "once", "once"), (True, False, "session", "session"), (True, False, "always", "session"),
+    (True, False, "deny", "deny"),
+    # everything offered: nothing is changed
+    (True, True, "once", "once"), (True, True, "session", "session"), (True, True, "always", "always"),
+    (True, True, "deny", "deny"), (True, True, "root", "deny"),
+]
+
+
+@pytest.mark.parametrize("allow_session,allow_permanent,answer,expected", NARROWING_CASES)
+def test_clamp_narrows_like_the_builtin_prompt(redispatch_mod, allow_session, allow_permanent, answer, expected):
+    request = make_request(allow_session=allow_session, allow_permanent=allow_permanent)
+    result = redispatch_mod.clamp(answer, request.allowed_choices)
+    assert result == expected
+    assert result in request.allowed_choices  # the host rejects anything else as an invalid transport
+
+
+def test_gateway_narrows_to_allowed_choices(redispatch_mod, stash_mod, monkeypatch):
     request = make_request(allow_session=False, allow_permanent=False)
     assert request.allowed_choices == ("once", "deny")
     monkeypatch.setattr(redispatch_mod, "_hermes_notify_cb", lambda sk: (lambda data: None))
-    for sneaky in ("always", "session", "root", "ONCE"):
+    for answer, expected in (("always", "once"), ("session", "once"), ("once", "once"),
+                             ("root", "deny"), ("ONCE", "deny")):
         monkeypatch.setattr(redispatch_mod, "_hermes_await_gateway_decision",
-                            lambda sk, cb, data, c=sneaky, **kw: {"resolved": True, "choice": c})
-        assert redispatch_mod.redispatch(request, make_entry(stash_mod), "c", "d") == "deny"
-    monkeypatch.setattr(redispatch_mod, "_hermes_await_gateway_decision",
-                        lambda sk, cb, data, **kw: {"resolved": True, "choice": "once"})
-    assert redispatch_mod.redispatch(request, make_entry(stash_mod), "c", "d") == "once"
+                            lambda sk, cb, data, c=answer, **kw: {"resolved": True, "choice": c})
+        assert redispatch_mod.redispatch(request, make_entry(stash_mod), "c", "d") == expected
 
 
 def test_gateway_data_shape(redispatch_mod, stash_mod, monkeypatch):
@@ -107,12 +128,12 @@ def test_cli_mapping(redispatch_mod, stash_mod, monkeypatch, raw, expected):
     assert redispatch_mod.redispatch(make_request("cli"), make_entry(stash_mod), "c", "d") == expected
 
 
-def test_cli_passes_scopes_and_clamps(redispatch_mod, stash_mod, monkeypatch):
+def test_cli_passes_scopes_and_narrows(redispatch_mod, stash_mod, monkeypatch):
     seen = {}
     cb = lambda *a, **k: None  # noqa: E731
     monkeypatch.setattr(redispatch_mod, "_hermes_cli_prompt", lambda c, d, **kw: (seen.update(args=(c, d), kw=kw), "always")[1])
     request = make_request("cli", allow_session=False, allow_permanent=False)
-    assert redispatch_mod.redispatch(request, make_entry(stash_mod, cb), "SHOWN", "WHY") == "deny"  # clamped
+    assert redispatch_mod.redispatch(request, make_entry(stash_mod, cb), "SHOWN", "WHY") == "once"  # narrowed
     assert seen["args"] == ("SHOWN", "WHY")
     assert seen["kw"] == {"allow_permanent": False, "allow_session": False, "smart_denied": True,
                           "approval_callback": cb}

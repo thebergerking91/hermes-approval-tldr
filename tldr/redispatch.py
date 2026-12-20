@@ -233,9 +233,28 @@ def map_cli_choice(choice: Any) -> str:
     return "deny"
 
 
+# Approval tiers from narrowest to widest. ``deny`` and anything unrecognized are not tiers.
+_TIERS = ("once", "session", "always")
+
+
 def clamp(choice: str, allowed: tuple[str, ...] | list[str]) -> str:
-    """Never widen scope: anything the host did not offer becomes ``deny``."""
-    return choice if choice in allowed else "deny"
+    """Never widen scope, and settle an answer the way Hermes' built-in prompt does.
+
+    An approval wider than the host offered (a typed ``/approve always`` on a once/deny card, a
+    stale button) is still an approval: Hermes grants it at the widest tier it did offer. Its gate
+    runs a one-shot request once and persists nothing, its CLI prompt turns an un-offered ``always``
+    into ``session``, and Hermes main (upstream ``68a83f57b55``) narrows the answer in the gateway
+    queue before the plugin sees it. So the answer is narrowed, never denied: ``always`` becomes
+    ``session`` when offered, otherwise ``once``; ``session`` becomes ``once``. A ``deny`` and any
+    answer that is not an approval tier stay a ``deny``.
+    """
+    if choice in allowed:
+        return choice
+    if choice in _TIERS:
+        for tier in reversed(_TIERS[:_TIERS.index(choice)]):
+            if tier in allowed:
+                return tier
+    return "deny"
 
 
 # ── The re-dispatch itself ────────────────────────────────────────────────────────────────────────
@@ -267,7 +286,7 @@ def _withdraw_quietly(session_key: str, request_id: str) -> None:
 
 def redispatch(request: Any, entry: StashEntry, display_command: str, display_description: str,
                remaining_s: Optional[float] = None) -> str:
-    """Show the composed text on the surface the request came from; return a clamped choice.
+    """Show the composed text on the surface the request came from; return the choice, never wider than offered.
 
     ``remaining_s`` bounds the inner wait so it ends before the host's own deadline (gateway: a
     daemon timer withdraws the card; CLI: passed as the prompt timeout).

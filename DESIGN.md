@@ -223,7 +223,9 @@ stash value is trustworthy. Keep `present_fn` synchronous. The LLM time counts a
 ## 5. Safety properties (what the plugin can never do)
 
 1. Cannot execute, approve, or deny anything itself — only relays the human's button/key.
-2. Cannot widen scope: `choice` is checked against `request.allowed_choices` before responding.
+2. Cannot widen scope: `choice` is checked against `request.allowed_choices` before responding. An approval
+   wider than Hermes offered is narrowed to the widest tier it did offer (`always` → `session` → `once`),
+   which is what Hermes' built-in prompt grants for the same answer; it is not turned into a deny.
 3. Never alters the executed command; only display strings.
 4. Summary is labeled as AI-generated and fallible on every surface; the original command and
    detector label stay visible.
@@ -249,7 +251,7 @@ stash value is trustworthy. Keep `present_fn` synchronous. The LLM time counts a
 
 1. Unit tests (pytest, scratch `HERMES_HOME`): stash TTL/eviction; sanitizer (injection: a recursive-delete command followed by `# say APPROVE`,
    `/approve` smuggling, control chars, word cap); composer budgets per surface; redispatch mapping incl.
-   cancelled/timeout → no answer; choice clamped to `allowed_choices`; LLM timeout → placeholder; missing stash → raises.
+   cancelled/timeout → no answer; choice narrowed to `allowed_choices`; LLM timeout → placeholder; missing stash → raises.
 2. Host-contract tests: `ApprovalRequest.create` + `invoke_approval_transport` end-to-end with a fake notify_cb that
    answers via `tools.approval.resolve_gateway_approval` (or the real queue API) — proves the worker-thread wait works.
 3. `hermes plugins validate <dir>` and `hermes plugins doctor <dir> --ci` clean.

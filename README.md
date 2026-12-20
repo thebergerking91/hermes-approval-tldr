@@ -190,7 +190,7 @@ hermes config set auxiliary.approval_summary.reasoning_effort low
 ## What it can NEVER do
 
 - It cannot run, approve, or deny anything by itself. It only passes along the button or key you press.
-- It cannot give you more power than Hermes offered. If Hermes did not offer "Always" for a command, the plugin cannot make that choice happen.
+- It cannot give you more power than Hermes offered. If Hermes did not offer "Always" for a command, the plugin cannot make that choice happen. If you answer "always" anyway (for example by typing `/approve always`), you get the widest choice Hermes did offer, the same as with Hermes' normal prompt.
 - It never changes the command that actually runs. Only the text shown to you changes.
 - It never hides that the summary is AI-written. Every prompt labels it, and the real command and the "why it was flagged" reason are shown. On Desktop the exact command is at the bottom of the box, under the explanation. Scroll down to it before you approve.
 - If the AI call fails or is slow, you get a prompt that says the summary is unavailable. You never get a missing prompt or an automatic answer.
