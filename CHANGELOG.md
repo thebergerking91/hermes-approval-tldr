@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-20
+
 ### Fixed
 - An approval wider than Hermes offered is now handled the way Hermes' normal prompt handles it (#27). Example: Hermes offers only "once" and "deny" for a command, and you type `/approve always`. Hermes' normal prompt runs the command once and remembers nothing. The plugin used to turn that answer into a deny. It now returns the widest choice Hermes did offer: "always" becomes "session" when that was offered, otherwise "once", and "session" becomes "once". A deny, a timeout and any unrecognized answer are still a deny. The plugin still cannot widen a choice.
 - Hermes main (upstream commit `68a83f57b55`) now narrows such an answer itself before the plugin sees it, which made one test fail on the `main` canary lane. The tests now expect the same result on Hermes main, stable v1.0.8 and v0.22.2. `requires_hermes` stays `>=0.22.2`.
