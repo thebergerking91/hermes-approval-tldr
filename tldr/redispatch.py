@@ -91,15 +91,17 @@ def _accepts_keyword(func: Callable[..., Any], name: str) -> bool:
 
 def _hermes_cli_prompt(command: str, description: str, *, allow_permanent: bool, allow_session: bool,
                        smart_denied: bool, approval_callback: Optional[Callable[..., Any]],
-                       timeout_seconds: Optional[int] = None) -> str:
+                       timeout_seconds: Optional[int] = None, why: Optional[str] = None) -> str:
     """tools.approval_prompt.prompt_dangerous_approval(...): the CLI panel / input() prompt."""
     try:
         from tools.approval_prompt import prompt_dangerous_approval
     except (ImportError, AttributeError) as exc:
         raise _upstream_broken("tools.approval_prompt.prompt_dangerous_approval", exc) from exc
+    extra = {"why": why} if why and _accepts_keyword(prompt_dangerous_approval, "why") else {}
     return prompt_dangerous_approval(
         command, description, timeout_seconds=timeout_seconds, allow_permanent=allow_permanent,
-        allow_session=allow_session, smart_denied=smart_denied, approval_callback=approval_callback)
+        allow_session=allow_session, smart_denied=smart_denied, approval_callback=approval_callback,
+        **extra)
 
 
 def _hermes_withdraw(session_key: str, request_id: str, cause: str = "approval-tldr: host deadline") -> bool:
@@ -259,6 +261,12 @@ def clamp(choice: str, allowed: tuple[str, ...] | list[str]) -> str:
 
 # ── The re-dispatch itself ────────────────────────────────────────────────────────────────────────
 
+def request_why(request: Any) -> str:
+    """Hermes' own line saying which policy asked, or "" when this Hermes does not send one."""
+    why = getattr(request, "why", None)
+    return why.strip() if isinstance(why, str) else ""
+
+
 def build_gateway_data(request: Any, display_command: str, display_description: str) -> dict:
     allowed = tuple(request.allowed_choices)
     data: dict[str, Any] = {
@@ -272,6 +280,9 @@ def build_gateway_data(request: Any, display_command: str, display_description: 
     }
     if "session" not in allowed:
         data["smart_denied"] = True
+    why = request_why(request)
+    if why:
+        data["why"] = why  # the host's cards draw it themselves
     return data
 
 
@@ -327,6 +338,9 @@ def redispatch(request: Any, entry: StashEntry, display_command: str, display_de
             smart_denied="session" not in allowed, approval_callback=entry.cli_callback)
         if remaining_s is not None:
             kwargs["timeout_seconds"] = max(int(remaining_s), 1)
+        why = request_why(request)
+        if why:
+            kwargs["why"] = why
         raw = _hermes_cli_prompt(display_command, display_description, **kwargs)
         return clamp(map_cli_choice(raw), allowed)
 

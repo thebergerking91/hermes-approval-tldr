@@ -26,6 +26,11 @@ ELLIPSIS = "…"
 CAP_TELEGRAM = 480  # Telegram reason budget is 500 escaped chars
 CAP_DISCORD = 280   # Discord field limit is ~300
 CAP_OTHER = 480
+# Hermes appends its "which policy asked" line to the reason and drops that line, not the reason, when
+# the two do not fit. These surfaces cap the reason at 500 escaped chars, so the summary makes room.
+REASON_BUDGETS = {"telegram": 500, "slack": 500}
+MIN_CAP_WITH_WHY = 300  # never squeeze our line below this for it: the summary matters more
+
 MAX_FLAGGED_CHARS = 120  # keep the detector label from eating the whole budget
 
 _RISK_TAIL = re.compile(r"\s*(Risk:.*)$", re.DOTALL)
@@ -100,6 +105,16 @@ def description_cap(platform: str) -> int | None:
     if platform == "discord":
         return CAP_DISCORD
     return CAP_OTHER
+
+
+def cap_leaving_room(platform: str, why: str) -> int | None:
+    """``description_cap`` lowered so Hermes' ``why`` line (joined by a newline) still fits."""
+    cap = description_cap(platform)
+    budget = REASON_BUDGETS.get(platform)
+    if not why or cap is None or budget is None:
+        return cap
+    room = budget - _elen(why) - 1
+    return min(cap, room) if room >= MIN_CAP_WITH_WHY else cap
 
 
 def _description_line(label: str, summary: str, description: str, cap: int | None) -> str:
@@ -184,7 +199,7 @@ def _inline_command(label: str, summary: str, command: str,
 
 def compose(surface: str, platform: str, source: str, label: str, summary: str, command: str,
             description: str, desktop_inline: bool,
-            desktop_max_words: int = DEFAULT_DESKTOP_MAX_WORDS) -> tuple[str, str]:
+            desktop_max_words: int = DEFAULT_DESKTOP_MAX_WORDS, why: str = "") -> tuple[str, str]:
     """Return ``(display_command, display_description)`` for this surface.
 
     * Desktop / TUI (``source`` in desktop|tui): verdict line, then the explanation, then the
@@ -192,6 +207,8 @@ def compose(surface: str, platform: str, source: str, label: str, summary: str, 
     * Telegram / Discord / other gateway platform: summary goes into the description, capped.
     * CLI: same as Telegram without a cap.
     * Gateway with neither platform nor source (unknown): summary in BOTH places.
+
+    ``why`` is Hermes' own "which policy asked" line. Hermes draws it; here it only costs budget.
     """
     platform = (platform or "").strip().lower()
     source = (source or "").strip().lower()
@@ -210,4 +227,4 @@ def compose(surface: str, platform: str, source: str, label: str, summary: str, 
             return _inline_command(label, summary, command, desktop_max_words), line
         return command, line
 
-    return command, _description_line(label, summary, description, description_cap(platform))
+    return command, _description_line(label, summary, description, cap_leaving_room(platform, why))

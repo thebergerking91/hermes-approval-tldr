@@ -293,3 +293,41 @@ def test_await_adapter_passes_identity_only_when_host_accepts_it(redispatch_mod,
     monkeypatch.setattr(approval_gateway_wait, "_await_gateway_decision", old_host)
     redispatch_mod._hermes_await_gateway_decision("s", None, {}, identity="abc")
     assert calls == [("new", "gateway", "abc"), ("new", "gateway", None), ("old", "gateway")]
+
+
+# ── Hermes' "which policy asked" line (ApprovalRequest.why, not sent by any Hermes yet) ──
+WHY = "Asked because approvals are set to Manual."
+
+
+def with_why(request, why=WHY):
+    """The request as a Hermes that sends the line would build it."""
+    from types import SimpleNamespace
+    fields = {name: getattr(request, name) for name in (
+        "request_id", "command", "description", "pattern_key", "pattern_keys", "surface", "allowed_choices")}
+    return SimpleNamespace(**fields, why=why)
+
+
+def test_gateway_card_carries_why_only_when_hermes_sends_it(redispatch_mod):
+    assert "why" not in redispatch_mod.build_gateway_data(make_request(), "c", "d")
+    for empty in (None, "", "  ", 7):
+        assert "why" not in redispatch_mod.build_gateway_data(with_why(make_request(), empty), "c", "d")
+    assert redispatch_mod.build_gateway_data(with_why(make_request()), "c", "d")["why"] == WHY
+
+
+def test_cli_prompt_gets_why_only_when_host_accepts_it(redispatch_mod, stash_mod, monkeypatch):
+    from tools import approval_prompt
+    seen = []
+
+    def new_host(command, description, why=None, **kw):
+        seen.append(why)
+        return "once"
+
+    def old_host(command, description, *, timeout_seconds=None, allow_permanent=True, allow_session=True,
+                 smart_denied=False, approval_callback=None):
+        seen.append("old")
+        return "once"
+
+    for host in (new_host, old_host):
+        monkeypatch.setattr(approval_prompt, "prompt_dangerous_approval", host)
+        assert redispatch_mod.redispatch(with_why(make_request("cli")), make_entry(stash_mod), "c", "d") == "once"
+    assert seen == [WHY, "old"]
