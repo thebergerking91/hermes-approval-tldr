@@ -164,7 +164,8 @@ def test_pinned_upstream_signatures():
     assert list(inspect.signature(approval._gateway_notify_cb).parameters) == ["session_key"]
     wait_params = list(inspect.signature(approval_gateway_wait._await_gateway_decision).parameters)
     assert wait_params[:4] == ["session_key", "notify_cb", "approval_data", "surface"]
-    assert set(wait_params[4:]) <= {"identity"}  # optional coalescing key, Hermes main after v0.23.1
+    # Optional keywords: identity (Hermes main after v0.23.1), coalesce (main after v1.0.8).
+    assert set(wait_params[4:]) <= {"identity", "coalesce"}
     params = inspect.signature(approval_prompt.prompt_dangerous_approval).parameters
     for name in ("allow_permanent", "allow_session", "smart_denied", "approval_callback"):
         assert name in params

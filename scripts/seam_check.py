@@ -36,11 +36,19 @@ SEAMS: list[tuple[str | tuple[str, ...], str, str | tuple[str, ...] | None]] = [
      ("(session_key: str, notify_cb, approval_data: dict, *, surface: str = 'gateway') -> dict",
       # main after v0.23.1 (upstream b73018f424): optional coalescing key, passed when present.
       "(session_key: str, notify_cb, approval_data: dict, *, surface: str = 'gateway', "
-      "identity: str | None = None) -> dict")),
+      "identity: str | None = None) -> dict",
+      # main after v1.0.8 (upstream 66b91067d0): coalesce=False only for connector actions, which Hermes
+      # never sends through a transport; the adapter leaves the default, as Hermes does for commands.
+      "(session_key: str, notify_cb, approval_data: dict, *, surface: str = 'gateway', "
+      "identity: str | None = None, coalesce: bool = True) -> dict")),
     ("tools.approval_prompt", "prompt_dangerous_approval",
-     "(command: str, description: str, timeout_seconds: int | None = None, allow_permanent: bool = True, "
-     "approval_callback=None, *, allow_session: bool = True, smart_denied: bool = False, "
-     "title: str | None = None) -> str"),
+     ("(command: str, description: str, timeout_seconds: int | None = None, allow_permanent: bool = True, "
+      "approval_callback=None, *, allow_session: bool = True, smart_denied: bool = False, "
+      "title: str | None = None) -> str",
+      # main after v1.0.8 (upstream 0b5663e343): optional "why am I asked" line, which a transport never receives.
+      "(command: str, description: str, timeout_seconds: int | None = None, allow_permanent: bool = True, "
+      "approval_callback=None, *, allow_session: bool = True, smart_denied: bool = False, "
+      "title: str | None = None, why: str | None = None) -> str")),
     ("tools.terminal_tool", "_get_approval_callback", "()"),
     # main after v0.23.5 (upstream 9c5fe135c6) folded tools/interrupt.py into tools/context.py.
     # tools/context.py postpones annotations, so the same signature prints with a quoted return type.
