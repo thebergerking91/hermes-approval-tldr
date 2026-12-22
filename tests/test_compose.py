@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import html
+
 import pytest
 
 LABEL = "AI summary (may be wrong — read the command)"
@@ -235,3 +237,22 @@ def test_single_hyphen_words_unchanged(compose_mod):
     assert "Risk: LOW — read-only" in cmd.split("\n")[0]
     lines = cmd.split("\n")
     assert lines[-2] == compose_mod.COMMAND_DIVIDER and lines[-1] == CMD
+
+
+# ── room for Hermes' "which policy asked" line ──
+LONG_SUMMARY = "This deletes the temp folder and everything inside it. " * 8 + "Risk: HIGH because it is permanent."
+
+
+@pytest.mark.parametrize("platform", ["telegram", "slack"])
+def test_summary_makes_room_for_why(compose_mod, platform):
+    why = "Asked because this profile's approvals are set to Manual. " * 3
+    args = ("gateway", platform, "", LABEL, LONG_SUMMARY, CMD, DESC, True)
+    _, without = compose_mod.compose(*args)
+    _, desc = compose_mod.compose(*args, why=why)
+    assert len(html.escape(f"{desc}\n{why}")) <= 500 < len(html.escape(f"{without}\n{why}"))
+    assert "Risk: HIGH" in desc and f"Flagged as: {DESC}" in desc
+
+
+def test_oversized_why_does_not_squeeze_the_summary(compose_mod):
+    args = ("gateway", "telegram", "", LABEL, LONG_SUMMARY, CMD, DESC, True)
+    assert compose_mod.compose(*args, why="x" * 260) == compose_mod.compose(*args)

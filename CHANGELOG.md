@@ -6,11 +6,14 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- The card can now show Hermes' own line saying which policy asked, once Hermes sends it to approval plugins as `ApprovalRequest.why`. No Hermes version sends it yet, so nothing changes today. On Telegram and Slack the AI summary is shortened when needed to leave room for the line. A line too long to share the space is left out by Hermes and the summary stays whole.
+
 ### Fixed
 - Hermes main after v1.0.8 added two optional keywords to internal functions the plugin calls: `coalesce` on the approval wait function (upstream commit `66b91067d0`) and `why` on the CLI prompt (upstream commit `0b5663e343`). The plugin already worked there, but the seam check and one pinned-signature test flagged the new shapes (#30). Both now accept the old and the new signatures. The plugin code is unchanged and `requires_hermes` stays `>=0.22.2`.
 
 ### Known limitation
-- Hermes main now shows a line on its own prompts saying which policy asked. Hermes does not give that line to approval plugins, so the plugin's card cannot show it.
+- Hermes main now shows a line on its own prompts saying which policy asked. Hermes does not give that line to approval plugins, so the plugin's card cannot show it until Hermes does.
 
 ## [1.0.6] - 2026-12-20
 

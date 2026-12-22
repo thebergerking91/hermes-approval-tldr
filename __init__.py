@@ -196,7 +196,8 @@ def _present_scoped(request: Any, entry: StashEntry) -> Any:
         label = "" if summary == _summarize.PLACEHOLDER else cfg["label"]
         display_command, display_description = _compose.compose(
             request.surface, entry.platform, entry.source, label, summary, request.command,
-            request.description, cfg["desktop_inline"], cfg["desktop_max_words"])
+            request.description, cfg["desktop_inline"], cfg["desktop_max_words"],
+            why=_redispatch.request_why(request))
         choice = _redispatch.redispatch(request, entry, display_command, display_description,
                                         remaining_s=remaining)
     finally:
