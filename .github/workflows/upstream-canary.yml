@@ -6,7 +6,7 @@ name: Upstream canary
 # actually run) — and runs the full plugin test suite against each. On failure it opens or
 # updates ONE issue per lane so the maintainer is emailed before `hermes update` bites.
 #
-# Light mode: the plugin only needs hermes-agent importable on PYTHONPATH plus three third-party
+# Light mode: the plugin only needs hermes-agent importable on PYTHONPATH plus a few third-party
 # packages; no full Hermes install, no venv manager.
 
 on:
@@ -72,7 +72,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install the few runtime deps the plugin's import graph touches
-        run: python -m pip install -q pytest requests psutil "ruamel.yaml"
+        run: python -m pip install -q pytest requests psutil pydantic "ruamel.yaml"
 
       - name: Seam check
         id: seams

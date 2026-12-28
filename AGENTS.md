@@ -15,7 +15,7 @@ Out-of-tree Hermes Agent plugin; this folder is the plugin root (install by copy
 
 ## Dev environment
 
-Stdlib-only Python 3.11+. A hermes-agent source checkout (>= 0.22.2, the version the seams were pinned against) is a read-only dependency: put it on `PYTHONPATH`, never edit it. Runtime extras the import graph needs: `pip install pytest requests psutil ruamel.yaml`.
+Stdlib-only Python 3.11+. A hermes-agent source checkout (>= 0.22.2, the version the seams were pinned against) is a read-only dependency: put it on `PYTHONPATH`, never edit it. Runtime extras the import graph needs: `pip install pytest requests psutil pydantic ruamel.yaml`.
 
 ## Test, validate, check
 

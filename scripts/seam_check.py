@@ -48,7 +48,17 @@ SEAMS: list[tuple[str | tuple[str, ...], str, str | tuple[str, ...] | None]] = [
       # main after v1.0.8 (upstream 0b5663e343): optional "why am I asked" line, which a transport never receives.
       "(command: str, description: str, timeout_seconds: int | None = None, allow_permanent: bool = True, "
       "approval_callback=None, *, allow_session: bool = True, smart_denied: bool = False, "
-      "title: str | None = None, why: str | None = None) -> str")),
+      "title: str | None = None, why: str | None = None) -> str",
+      # Hermes v1.1.0 (upstream 38b5344e22): which card this is, and a schedule card's rows. Hermes sends
+      # schedule cards only through _ACTION_GATE, which skips transports; the adapter leaves the defaults.
+      "(command: str, description: str, timeout_seconds: int | None = None, allow_permanent: bool = True, "
+      "approval_callback=None, *, allow_session: bool = True, smart_denied: bool = False, "
+      "title: str | None = None, why: str | None = None, kind: str = 'command', jobs: list | None = None) -> str",
+      # Hermes v1.1.2 (upstream c42f98edc9): only read together with kind, to spot a job suggestion.
+      "(command: str, description: str, timeout_seconds: int | None = None, allow_permanent: bool = True, "
+      "approval_callback=None, *, allow_session: bool = True, smart_denied: bool = False, "
+      "title: str | None = None, why: str | None = None, kind: str = 'command', jobs: list | None = None, "
+      "pattern_key: str = '') -> str")),
     ("tools.terminal_tool", "_get_approval_callback", "()"),
     # main after v0.23.5 (upstream 9c5fe135c6) folded tools/interrupt.py into tools/context.py.
     # tools/context.py postpones annotations, so the same signature prints with a quoted return type.
