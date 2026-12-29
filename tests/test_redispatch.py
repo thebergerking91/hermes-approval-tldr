@@ -14,8 +14,8 @@ def make_request(surface="gateway", allow_session=True, allow_permanent=True):
         allow_session=allow_session, allow_permanent=allow_permanent, timeout_seconds=5)
 
 
-def make_entry(stash_mod, cli_callback=None):
-    return stash_mod.StashEntry(session_key="sess-1", surface="transport:tldr", platform="telegram",
+def make_entry(stash_mod, cli_callback=None, platform=""):
+    return stash_mod.StashEntry(session_key="sess-1", surface="transport:tldr", platform=platform,
                                 source="", agent_tid=1, cli_callback=cli_callback)
 
 
@@ -139,6 +139,30 @@ def test_cli_passes_scopes_and_narrows(redispatch_mod, stash_mod, monkeypatch):
                           "approval_callback": cb}
 
 
+@pytest.mark.parametrize("robot", [None, "once", "deny"])
+def test_gateway_hosted_terminal_asks_the_person(redispatch_mod, stash_mod, monkeypatch, robot):
+    """Newer Hermes runs a terminal session's turn inside its background gateway: the request says
+    ``cli``, but only the notifier reaches the person. A subagent thread there carries an automatic
+    callback (deny, or approve with delegation.subagent_auto_approve) that must never answer."""
+    monkeypatch.setattr(redispatch_mod, "_hermes_notify_cb", lambda sk: (lambda data: None))
+    monkeypatch.setattr(redispatch_mod, "_hermes_await_gateway_decision",
+                        lambda sk, cb, data, **kw: {"resolved": True, "choice": "session"})
+    monkeypatch.setattr(redispatch_mod, "_hermes_cli_prompt", lambda *a, **k: pytest.fail("nobody is there"))
+    entry = make_entry(stash_mod, robot and (lambda *a, **k: robot), platform="local")
+    assert redispatch_mod.redispatch(make_request("cli"), entry, "c", "d") == "session"
+
+
+@pytest.mark.parametrize("surface,platform", [("cli", "local"), ("gateway", "telegram")])
+@pytest.mark.parametrize("robot", [None, "once", "deny"])
+def test_gateway_session_without_notifier_raises_instead_of_answering(
+        redispatch_mod, stash_mod, monkeypatch, surface, platform, robot):
+    monkeypatch.setattr(redispatch_mod, "_hermes_notify_cb", lambda sk: None)
+    monkeypatch.setattr(redispatch_mod, "_hermes_cli_prompt", lambda *a, **k: pytest.fail("nobody is there"))
+    entry = make_entry(stash_mod, robot and (lambda *a, **k: robot), platform=platform)
+    with pytest.raises(RuntimeError, match="no notifier"):
+        redispatch_mod.redispatch(make_request(surface), entry, "c", "d")
+
+
 def test_unknown_surface_raises(redispatch_mod, stash_mod):
     with pytest.raises(RuntimeError):
         redispatch_mod.redispatch(make_request("telepathy"), make_entry(stash_mod), "c", "d")
@@ -164,8 +188,9 @@ def test_pinned_upstream_signatures():
     assert list(inspect.signature(approval._gateway_notify_cb).parameters) == ["session_key"]
     wait_params = list(inspect.signature(approval_gateway_wait._await_gateway_decision).parameters)
     assert wait_params[:4] == ["session_key", "notify_cb", "approval_data", "surface"]
-    # Optional keywords: identity (Hermes main after v0.23.1), coalesce (main after v1.0.8).
-    assert set(wait_params[4:]) <= {"identity", "coalesce"}
+    # Optional keywords: identity (Hermes main after v0.23.1), coalesce (main after v1.0.8),
+    # ended (main after v1.1.2).
+    assert set(wait_params[4:]) <= {"identity", "coalesce", "ended"}
     params = inspect.signature(approval_prompt.prompt_dangerous_approval).parameters
     for name in ("allow_permanent", "allow_session", "smart_denied", "approval_callback"):
         assert name in params

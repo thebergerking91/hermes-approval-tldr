@@ -235,3 +235,11 @@ def test_single_hyphen_words_unchanged(compose_mod):
     assert "Risk: LOW — read-only" in cmd.split("\n")[0]
     lines = cmd.split("\n")
     assert lines[-2] == compose_mod.COMMAND_DIVIDER and lines[-1] == CMD
+
+
+def test_gateway_hosted_desktop_gets_the_summary_in_the_command_box(compose_mod):
+    """Newer Hermes: Desktop turns report platform ``local`` and no source; the card hides the description."""
+    old = run(compose_mod, surface="gateway", platform="", source="desktop")
+    assert run(compose_mod, surface="gateway", platform="local", source="") == old
+    cmd, desc = run(compose_mod, surface="cli", platform="local", source="")
+    assert "AI summary" in desc and "AI summary" not in cmd

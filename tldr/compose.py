@@ -187,7 +187,7 @@ def compose(surface: str, platform: str, source: str, label: str, summary: str, 
             desktop_max_words: int = DEFAULT_DESKTOP_MAX_WORDS) -> tuple[str, str]:
     """Return ``(display_command, display_description)`` for this surface.
 
-    * Desktop / TUI (``source`` in desktop|tui): verdict line, then the explanation, then the
+    * Desktop / TUI (``source`` in desktop|tui, or a gateway card on platform ``local``): verdict line, then the explanation, then the
       real command (last), all inside the command box.
     * Telegram / Discord / other gateway platform: summary goes into the description, capped.
     * CLI: same as Telegram without a cap.
@@ -196,7 +196,8 @@ def compose(surface: str, platform: str, source: str, label: str, summary: str, 
     platform = (platform or "").strip().lower()
     source = (source or "").strip().lower()
 
-    if source in DESKTOP_SOURCES:
+    # Newer Hermes runs Desktop and TUI turns in its gateway as platform "local", with no source.
+    if source in DESKTOP_SOURCES or (surface == "gateway" and platform == "local" and not source):
         if desktop_inline:
             return _inline_command(label, summary, command, desktop_max_words), description
         return command, _description_line(label, summary, description, CAP_OTHER)

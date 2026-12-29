@@ -40,7 +40,11 @@ SEAMS: list[tuple[str | tuple[str, ...], str, str | tuple[str, ...] | None]] = [
       # main after v1.0.8 (upstream 66b91067d0): coalesce=False only for connector actions, which Hermes
       # never sends through a transport; the adapter leaves the default, as Hermes does for commands.
       "(session_key: str, notify_cb, approval_data: dict, *, surface: str = 'gateway', "
-      "identity: str | None = None, coalesce: bool = True) -> dict")),
+      "identity: str | None = None, coalesce: bool = True) -> dict",
+      # main after v1.1.2 (seen at c44bf18ff8): ended= only from MCP elicitation, which calls this directly.
+      "(session_key: str, notify_cb, approval_data: dict, *, surface: str = 'gateway', "
+      "identity: str | None = None, coalesce: bool = True, "
+      "ended: collections.abc.Callable[[], bool] | None = None) -> dict")),
     ("tools.approval_prompt", "prompt_dangerous_approval",
      ("(command: str, description: str, timeout_seconds: int | None = None, allow_permanent: bool = True, "
       "approval_callback=None, *, allow_session: bool = True, smart_denied: bool = False, "

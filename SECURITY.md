@@ -11,6 +11,8 @@ reported to Hermes as **deny**. See `DESIGN.md` §4.6–4.7 for the binding cont
 → *Disclosure* for exactly what leaves your machine (the redacted command text, sent to the AI
 provider you already configured in Hermes; nothing else).
 
+The threat model, including what we knowingly accept, is in [docs/SECURITY.md](docs/SECURITY.md).
+
 ## Supported versions
 
 Only the newest tagged release (`vX.Y.Z`) and the commit pinned in the Hermes plugin catalog
