@@ -294,9 +294,17 @@ def redispatch(request: Any, entry: StashEntry, display_command: str, display_de
     """
     allowed = tuple(request.allowed_choices)
     surface = request.surface
+    notify_cb = _hermes_notify_cb(entry.session_key) if surface in ("cli", "gateway") else None
+    if notify_cb is None and entry.platform:
+        # A platform marker means Hermes' gateway runs this turn, so there is no terminal panel in this
+        # process. A thread callback here is a subagent's automatic answer, never a person's.
+        raise RuntimeError("approval-tldr: no notifier can reach the person in this gateway session")
+    if notify_cb is not None:
+        # Same order as Hermes' own prompt: the session's notifier first. Newer Hermes also runs
+        # terminal sessions inside its background gateway, where the request says "cli".
+        surface = "gateway"
 
     if surface == "gateway":
-        notify_cb = _hermes_notify_cb(entry.session_key)
         if notify_cb is not None:
             data = build_gateway_data(request, display_command, display_description)
             timer: Optional[threading.Timer] = None

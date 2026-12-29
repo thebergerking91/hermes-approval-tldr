@@ -428,3 +428,18 @@ def test_notify_failure_falls_back_to_builtin_via_error(registered, monkeypatch)
     fire_pre(registered, request)
     result = invoke_approval_transport(registered.present, request, timeout_seconds=5)
     assert (result.choice, result.failure) == ("deny", "error")
+
+
+def test_e2e_terminal_session_served_by_the_gateway(registered, ctx, monkeypatch):
+    """Hermes v1.1 terminal session: surface ``cli``, platform ``local``, no panel callback, a notifier."""
+    ctx.llm.behavior = SUMMARY
+    monkeypatch.setenv("HERMES_SESSION_PLATFORM", "local")
+    monkeypatch.setattr(registered._redispatch, "hermes_cli_callback", lambda: None)
+    notify = FakeNotify("sess-e2e", "once")
+    monkeypatch.setattr(approval, "_gateway_notify_cb", lambda sk: notify if sk == "sess-e2e" else None)
+    request = make_request("cli")
+    fire_pre(registered, request)
+    result = invoke_approval_transport(registered.present, request, timeout_seconds=5)
+    assert (result.choice, result.failure) == ("once", None)
+    assert notify.data["command"] == "rm -rf /tmp/example"
+    assert SUMMARY in notify.data["description"] and "Flagged as: recursive delete" in notify.data["description"]

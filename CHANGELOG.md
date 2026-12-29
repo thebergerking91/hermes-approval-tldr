@@ -7,9 +7,19 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Fixed
+- In the terminal on newer Hermes, every flagged command was denied without asking. Hermes now runs terminal sessions inside its background gateway, where the plugin looked for a terminal panel that is not there. The plugin now uses the session's own notifier first, as Hermes does. Seen on Hermes v1.0.8 and v1.1.2 with v1.0.6 of this plugin.
+- In those terminal sessions, a subagent's flagged command was answered by Hermes' automatic subagent reply instead of by you: denied by default, or approved if you had set `delegation.subagent_auto_approve`. You are now asked, as with Hermes' normal prompt.
+- If nobody can be reached in a gateway session, the plugin now steps aside so Hermes can handle it (with `transport_fallback: builtin`), instead of reporting that you said no.
+- On newer Hermes, the Desktop app reports itself differently, so the summary went into a field its card does not show. It goes back into the command box. Checked against Hermes' code and by tests, not yet in the real app.
+- Hermes main after v1.1.2 added an optional `ended` keyword to the approval wait function. The plugin never needs it; the seam check now accepts it.
 - Hermes main after v1.0.8 added two optional keywords to internal functions the plugin calls: `coalesce` on the approval wait function (upstream commit `66b91067d0`) and `why` on the CLI prompt (upstream commit `0b5663e343`). The plugin already worked there, but the seam check and one pinned-signature test flagged the new shapes (#30). Both now accept the old and the new signatures. The plugin code is unchanged and `requires_hermes` stays `>=0.22.2`.
 - Hermes v1.1.0 to v1.1.2 added three more optional keywords to the CLI prompt: `kind` and `jobs` (upstream commit `38b5344e22`) and `pattern_key` (upstream commit `c42f98edc9`). They describe Hermes' new "Schedule this job?" cards, which Hermes never sends to approval plugins. The plugin already worked there, but the seam check flagged the new shapes on both canary lanes (#33, #34). It now accepts them.
 - The canary, CI and release checks now install `pydantic`. Since v1.1.0, Hermes needs it to load its terminal tool, so the seam check reported that tool as missing. Every normal Hermes install already has it.
+
+### Added
+- A `verify` skill for coding agents, with a live check that runs the real Hermes terminal app with this plugin and a fake local model. It found the first bug above.
+- `docs/PRODUCT.md`, `docs/DESIGN.md` and `docs/SECURITY.md`: product principles, card design principles and a threat model. `REVIEW.md`: what a reviewer looks for.
+- An optional Claude review of pull requests. It stays off until the maintainer adds a token.
 
 ### Known limitation
 - Hermes main now shows a line on its own prompts saying which policy asked. Hermes does not give that line to approval plugins, so the plugin's card cannot show it.

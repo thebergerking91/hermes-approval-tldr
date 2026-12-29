@@ -64,7 +64,7 @@ Reply within 5 minutes.
 
 Reading order on Desktop: the risk verdict first, then the explanation, then the exact command. The box shows about 7 lines and scrolls. With the default settings the explanation is up to 60 words, so the exact command usually sits below what you see. Scroll down to it before you approve. The plugin also flattens any fake divider lines in the AI's text, so the AI cannot make its own words look like the "command" line. To keep the command in view, lower `desktop_max_words` in Settings.
 
-In the terminal (CLI), the summary is the header line of the approval panel. The command sits beneath it. The same keys (o / s / a / d) work as before.
+In the terminal (CLI), the summary is part of the approval panel, next to the exact command. Newer Hermes shows the command first, then the choices, then the summary. The choices and keys are Hermes' own.
 
 If the summary cannot be made in time, the prompt still appears. It says `AI summary unavailable — read the command carefully.` where the summary would be. If the plugin itself breaks and you set `transport_fallback: builtin` (install step 3), Hermes shows its normal, old-style prompt instead. Without that setting, Hermes' default is to treat a transport failure as a denial.
 

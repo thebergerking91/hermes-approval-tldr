@@ -11,6 +11,8 @@ deliberately high and the process is deliberately boring.
   any auto-approve path, or patches Hermes code at runtime will be declined, however clean.
 - Open an issue first for anything beyond a bug fix or a docs touch, so the design is agreed
   before the code exists.
+- Read `docs/PRODUCT.md`, `docs/DESIGN.md` and `docs/SECURITY.md`: what the plugin is for, how the card should
+  read, and what we defend against. `REVIEW.md` is what your change will be reviewed against.
 - Run the gates locally (see `AGENTS.md` → *Test, validate, check*): the test suite, the seam
   check, `hermes plugins validate .` and `hermes plugins doctor . --ci` must all pass.
 
