@@ -293,3 +293,30 @@ def test_await_adapter_passes_identity_only_when_host_accepts_it(redispatch_mod,
     monkeypatch.setattr(approval_gateway_wait, "_await_gateway_decision", old_host)
     redispatch_mod._hermes_await_gateway_decision("s", None, {}, identity="abc")
     assert calls == [("new", "gateway", "abc"), ("new", "gateway", None), ("old", "gateway")]
+
+
+# ── Hermes v1.1's schedule cards stay out of this plugin ──
+def test_real_cli_prompt_draws_a_plain_command_card(redispatch_mod):
+    """Through Hermes' real prompt function: our question is never drawn as a schedule card or a
+    dismissible suggestion (``kind``/``jobs``/``optional``, Hermes v1.1.0 and later)."""
+    seen = {}
+
+    def panel(command, description, **kwargs):
+        seen.update(kwargs, command=command)
+        return "session"
+
+    choice = redispatch_mod._hermes_cli_prompt(
+        "ls /tmp", "d", allow_permanent=False, allow_session=True, smart_denied=False,
+        approval_callback=panel, timeout_seconds=5)
+    assert choice == "session"
+    assert seen["command"] == "ls /tmp" and seen["allow_permanent"] is False
+    assert not {"kind", "jobs", "optional"} & set(seen)
+
+
+def test_only_command_and_code_gates_use_a_transport():
+    """The adapter leaves ``kind``/``jobs``/``pattern_key``/``coalesce`` at their defaults because Hermes
+    sends the cards that need them through the action gate, which skips transports. If that changes,
+    those cards would reach the plugin and lose their details: fail here first."""
+    from tools import approval
+    assert approval._COMMAND_GATE.transport is True
+    assert approval._ACTION_GATE.transport is False
