@@ -18,31 +18,31 @@ Actual Desktop capture, cropped to the approval card. The summary is above the c
 
 When Hermes wants to run something risky, it stops and asks "Approve this?" It shows you the raw shell command or Python script. If you are not a programmer, you cannot tell a harmless cleanup from a command that destroys your work. So you end up approving everything, or denying everything.
 
-This plugin adds a short paragraph to transport-eligible shell-command and `execute_code` approval prompts, not every consent prompt. It says what the command will do, what it touches, whether you can undo it, and a risk level (LOW, MEDIUM or HIGH). The paragraph is written by an AI model, so it is labeled as such and it can be wrong. The real command stays on screen next to it (on Desktop the box shows the risk line first, then the explanation, then the exact command at the bottom). The plugin never grants approval without your answer. A missing answer, cancellation or timeout is handled conservatively as a denial; Hermes retains final authorization.
+This plugin adds a short paragraph to transport-eligible shell-command and `execute_code` approval prompts, not every consent prompt. On newer Hermes (seen from v1.0.8) it also covers `browser_exec`, the scripts Hermes runs to control a browser. It says what the command will do, what it touches, whether you can undo it, and a risk level (LOW, MEDIUM or HIGH). The paragraph is written by an AI model, so it is labeled as such and it can be wrong. The real command stays on screen next to it (on Desktop the box shows the risk line first, then the explanation, then the exact command at the bottom). The plugin never grants approval without your answer. A missing answer, cancellation or timeout is handled conservatively as a denial; Hermes retains final authorization.
 
 **Before** (Telegram):
 
 ````
-⚠️ Command Approval Required
+⚠️ Hermes wants to run a command that needs your OK
 
 ```find . -name "*.pyc" -delete```
 
 Why it was flagged: recursive delete
 
-Reply within 5 minutes.
+If you don't answer within 5 minutes it will NOT run.
 [✅ Allow Once] [✅ Session] [✅ Always] [❌ Deny]
 ````
 
 **After** (Telegram, buttons unchanged). Our summary goes into the "Why it was flagged" line. The command above it is untouched:
 
 ````
-⚠️ Command Approval Required
+⚠️ Hermes wants to run a command that needs your OK
 
 ```find . -name "*.pyc" -delete```
 
 Why it was flagged: AI summary (may be wrong — read the command): This deletes every Python cache file (*.pyc) under the current project folder. It does not touch your source code; the caches rebuild automatically the next time Python runs. Risk: LOW — only regenerable cache files. · Flagged as: recursive delete
 
-Reply within 5 minutes.
+If you don't answer within 5 minutes it will NOT run.
 [✅ Allow Once] [✅ Session] [✅ Always] [❌ Deny]
 ````
 
@@ -201,11 +201,11 @@ Honest caveats to that last promise:
 - **Fallback can mean a second question.** If the plugin fails, times out, or you send `/stop`, Hermes falls back to its normal prompt. So after a timeout you may be asked a second time. In that case the agent can wait up to about twice the approval timeout in total.
 - **No answer is reported as "denied".** When nobody answers (timeout, the card is withdrawn, or `/stop`), the plugin tells Hermes "denied". The agent is therefore told that you denied it, even though you did not click anything.
 - **If the prompt could not be shown at all** (delivery failure, for example Telegram could not send the message), the plugin steps aside and Hermes shows its own prompt.
-- **Telegram answers the oldest waiting approval.** When you tap a button, Telegram applies it to the OLDEST approval that is still waiting. That is how Hermes itself works, not something this plugin adds. If several approvals are pending at once, answer them in order. The plugin withdraws its own card as soon as Hermes has a decision, so stale cards do not linger.
+- **A typed `/approve` answers the oldest waiting approval.** On newer Hermes (seen from v0.23.6), a Telegram button answers only the card it is on. A typed `/approve` or `/deny` still applies to the OLDEST approval that is waiting, and on older Hermes a Telegram button does too. That is how Hermes itself works, not something this plugin adds. If several approvals are pending at once, tap the buttons, or answer in order. The plugin withdraws its own card as soon as Hermes has a decision, so stale cards do not linger.
 
 ## Limitations
 
-- **Only shell commands and Python scripts (`execute_code`) are covered.** Other prompts keep the stock look: saving a memory, writing to protected files, MCP consent, and approvals triggered by other plugins' rules. Hermes does not route those through approval plugins yet (upstream #133946, #120859).
+- **Only shell commands and Python scripts (`execute_code`, and `browser_exec` on newer Hermes) are covered.** Other prompts keep the stock look: saving a memory, writing to protected files, MCP consent, and approvals triggered by other plugins' rules. Hermes does not route those through approval plugins yet (upstream #133946, #120859).
 - **Smart approvals mode.** If `approvals.mode` is `smart`, Hermes' own checker sometimes approves a command without asking you. No prompt appears then, so no summary either. You see the summary only when Hermes does ask you.
 - **A small delay.** Each prompt waits for the AI call first. The aim is about 3 seconds. It is capped at `llm_timeout_s` (20 seconds by default) and at half the time left before Hermes' approval deadline, so you always keep at least half of the window to read and answer.
 - **It relies on Hermes internals.** The plugin calls a handful of internal Hermes functions (listed in docs/ARCHITECTURE.md) to show the prompt and wait for your answer. A Hermes update can rename them. If that happens you get the stock prompt again, not a crash. A daily GitHub Actions check ("upstream canary") tests this plugin against the latest Hermes code and release and opens an issue in this repo when something it relies on moves, so you hear about it before you update. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -214,14 +214,14 @@ Honest caveats to that last promise:
 - **No answer means "deny".** If nobody can answer a prompt (timeout, the card is withdrawn, or you send `/stop`), the plugin reports a denial to Hermes, so the agent is told you denied it. That is the safe direction.
 - **Fallback can ask twice.** If the plugin fails, times out, or you send `/stop`, Hermes falls back to its normal prompt. After a timeout you may be asked a second time, and the agent can wait up to about twice the approval timeout.
 - **Prompt could not be shown.** If delivery fails, the plugin steps aside and Hermes shows its own prompt.
-- **Several approvals at once (Telegram).** A button tap answers the OLDEST waiting approval, as in plain Hermes. Answer pending approvals in order. The plugin withdraws its own card as soon as Hermes has a decision.
+- **Several approvals at once (Telegram).** A typed `/approve` answers the OLDEST waiting approval, as in plain Hermes. On older Hermes a button tap does too, so answer in order there. The plugin withdraws its own card as soon as Hermes has a decision.
 - **Summaries can be wrong.** Always read the command. For anything you do not understand, deny and ask.
 
 ## Disclosure
 
 What a careful person would want to know before installing:
 
-- **AI provider egress.** For every approval prompt it handles, the plugin sends the command text and Hermes' "why it was flagged" reason to your configured AI provider, through Hermes' own plugin LLM API (`ctx.llm`). That provider may be a third-party service. Hermes redacts secrets from approval text first, but redaction is best-effort and not identical on every surface. The provider is your main model, or the one you pin with `auxiliary.approval_summary.*` (the plugin registers that auxiliary task).
+- **AI provider egress.** For every approval prompt it handles, the plugin sends the command text and Hermes' "why it was flagged" reason to your configured AI provider, through Hermes' own plugin LLM API (`ctx.llm`). For a `browser_exec` prompt, Hermes' command text can also include that browser workspace's `agent_helpers.py` and `.env`. That provider may be a third-party service. Hermes redacts secrets from approval text first, but redaction is best-effort and not identical on every surface. The provider is your main model, or the one you pin with `auxiliary.approval_summary.*` (the plugin registers that auxiliary task).
 - **Plugin runtime scope.** The native v0.1.1 plugin makes no other direct network requests, reads no credential stores or files outside Hermes, writes no files, and starts no processes. Hermes and its configured provider may perform their own operations, including logging. The prompt card itself is delivered by Hermes' existing gateway (Telegram, Discord, Desktop) or CLI panel.
 - **Uses Hermes internals.** To show the native prompt and wait for your answer, the plugin calls internal Hermes functions, listed with their effects and fallbacks in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). It does not replace or patch them, but presentation and withdrawal affect the host queue and a worker context value is set and reset for interrupts. A Hermes update can break these seams; transport failures use the stock prompt only with `transport_fallback: builtin`, otherwise Hermes' default may deny. Catalog admission remains a maintainer decision.
 - **Never decides for you.** Timeout, `/stop`, a withdrawn card or an unoffered choice maps to "deny". A delivery error raises instead, allowing the configured host fallback.

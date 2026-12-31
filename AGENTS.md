@@ -1,6 +1,6 @@
 # approval-tldr — agent instructions
 
-Out-of-tree Hermes Agent plugin; this folder is the plugin root (install by copying or symlinking it to `$HERMES_HOME/plugins/approval-tldr`). It registers an approval **transport** named `tldr` that adds an LLM-written plain-English "what it does / risk" paragraph to dangerous-command and `execute_code` approval prompts, then re-dispatches the prompt to the user's existing Telegram card / Desktop card / CLI panel. Hermes keeps all authority: the plugin only changes *displayed* strings and relays the human's choice, clamped to what the host offered. Design and evidence: `DESIGN.md` (§4.6–4.7 are the binding contract), `RESEARCH.md`, `docs/ARCHITECTURE.md`.
+Out-of-tree Hermes Agent plugin; this folder is the plugin root (install by copying or symlinking it to `$HERMES_HOME/plugins/approval-tldr`). It registers an approval **transport** named `tldr` that adds an LLM-written plain-English "what it does / risk" paragraph to dangerous-command, `execute_code` and (on newer Hermes) `browser_exec` approval prompts, then re-dispatches the prompt to the user's existing Telegram card / Desktop card / CLI panel. Hermes keeps all authority: the plugin only changes *displayed* strings and relays the human's choice, clamped to what the host offered. Design and evidence: `DESIGN.md` (§4.6–4.7 are the binding contract), `RESEARCH.md`, `docs/ARCHITECTURE.md`.
 
 ## Layout
 
