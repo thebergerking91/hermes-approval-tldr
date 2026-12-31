@@ -4,7 +4,7 @@ Short technical companion to the README. Line numbers refer to Hermes Agent v0.2
 
 ## What the plugin is
 
-An approval transport. When `security.approval.transport: tldr` is set, Hermes hands every shell-command and `execute_code` approval to `present(request)` on a host-managed worker thread instead of showing its own prompt. The plugin builds a summary with `ctx.llm`, re-shows the **built-in** prompt with the summary added to the display strings, waits for the human, and returns `request.respond(choice)`. Hermes keeps all authority: detection, smart-approval verdict, allowed scopes, persistence of "session"/"always", timeout, and the exact command executed.
+An approval transport. When `security.approval.transport: tldr` is set, Hermes hands every shell-command and `execute_code` approval (and, seen from v1.0.8, `browser_exec` through `_BROWSER_EXEC_GATE` in `approval/gate.py`, a gate v0.22.2 does not have) to `present(request)` on a host-managed worker thread instead of showing its own prompt. The plugin builds a summary with `ctx.llm`, re-shows the **built-in** prompt with the summary added to the display strings, waits for the human, and returns `request.respond(choice)`. Hermes keeps all authority: detection, smart-approval verdict, allowed scopes, persistence of "session"/"always", timeout, and the exact command executed.
 
 ## Sequence
 
@@ -68,13 +68,13 @@ Seam 1 is a public plugin API; subsequent host seams are undocumented/internal a
 
 Do not assume the plugin's queue entry is the only one. With parallel tool calls, or after a built-in fallback, other entries for the same session can coexist. The two surfaces resolve differently:
 
-- **Telegram** resolves FIFO per session and has no `request_id` in the reply. A button tap answers the OLDEST waiting entry. That is host behavior, not ours. This is why the plugin withdraws its own entry as soon as the host has decided: a stale entry at the front of the queue would swallow the next tap.
+- **Telegram** buttons resolve only their own card on newer Hermes (seen from v0.23.6: `resolve_gateway_approval_card` with the card's `request_id`). A typed `/approve` still resolves FIFO per session, and on older Hermes (v0.22.2) so does a button tap: the OLDEST waiting entry is answered. That is host behavior, not ours. This is why the plugin withdraws its own entry as soon as the host has decided: a stale entry at the front of the queue would swallow the next typed `/approve`, or the next tap on older Hermes.
 - **Desktop** resolves by `request_id`, so entries cannot be confused with each other.
 
 Supporting facts the design depends on:
 
 - Surface detection must happen in the hook, not on the worker; on the worker both env markers are empty. Desktop sets `HERMES_SESSION_PLATFORM=""` and `HERMES_SESSION_SOURCE="desktop"|"tui"` (`tui_gateway/server.py:1373-1378`, `:1563-1567`). Telegram sets `HERMES_SESSION_PLATFORM="telegram"` (`gateway/run.py:4213`). Read both with `gateway.session_context.get_session_env(...)`. Desktop takes the gateway branch because `HERMES_GATEWAY_SESSION=1` (`tui_gateway/server.py:1391`; `tools/approval.py:815`).
-- `/stop` propagation: `is_interrupted()` checks the current thread id (`tools/interrupt.py:57-58`). The hook captures `threading.get_ident()`; `present` sets the `acting_for_tid` contextvar (`tools.context`, or `tools.interrupt` on v0.23.5 and earlier) to it before waiting (`interrupt.py:32-34`). Without this a stale card can swallow the next approval tap on Telegram.
+- `/stop` propagation: `is_interrupted()` checks the current thread id (`tools/interrupt.py:57-58`). The hook captures `threading.get_ident()`; `present` sets the `acting_for_tid` contextvar (`tools.context`, or `tools.interrupt` on v0.23.5 and earlier) to it before waiting (`interrupt.py:32-34`). Without this a stale card can swallow the next typed `/approve`, or the next tap on older Hermes.
 - Desktop withdraws the card when no client can answer — `tui_gateway/server.py:838-842` — which arrives as `choice=None`.
 
 ## Behavior rules that follow from the seams
@@ -101,7 +101,7 @@ The host gives `present()` one deadline (`approvals.timeout`). The plugin must n
 
 - After the LLM call, `present()` checks `/stop` (`is_interrupted()`) and the host's finished-set. If the host already decided (timeout, `/stop`, answered elsewhere), nothing is dispatched.
 - The inner wait (`_await_gateway_decision`) is withdrawn 5 s before the host deadline, so the plugin's answer cannot race the host's own timeout.
-- `on_post` (the `post_approval_response` hook) withdraws the plugin's card via `withdraw_gateway_approval` as soon as Hermes has a decision, whoever made it, so stale cards do not linger and cannot swallow a later tap.
+- `on_post` (the `post_approval_response` hook) withdraws the plugin's card via `withdraw_gateway_approval` as soon as Hermes has a decision, whoever made it, so stale cards do not linger and cannot swallow a later answer.
 - Non-answers still map to `deny`. If the plugin fails or times out, Hermes falls back to its built-in prompt, which can ask a second time; the agent may then wait up to about twice `approvals.timeout`. If delivery fails outright, the plugin steps aside and the built-in prompt appears.
 
 ## Desktop layout
